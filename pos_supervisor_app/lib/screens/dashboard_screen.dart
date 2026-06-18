@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../services/app_provider.dart';
 import '../services/odoo_service.dart';
+import '../widgets/app_drawer.dart';
 import 'config_detail_screen.dart';
-import 'auth_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -14,44 +14,28 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  DateTimeRange? _selectedDateRange;
 
   @override
   void initState() {
     super.initState();
-    final today = DateTime.now();
-    _selectedDateRange = DateTimeRange(
-      start: DateTime(today.year, today.month, today.day),
-      end: DateTime(today.year, today.month, today.day),
-    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AppProvider>().fetchDashboardData(
-        start: _selectedDateRange!.start,
-        end: _selectedDateRange!.end,
+      final provider = context.read<AppProvider>();
+      provider.fetchDashboardData(
+        start: provider.selectedDateRange.start,
+        end: provider.selectedDateRange.end,
       );
     });
   }
 
-  void _logout() async {
-    await OdooService().logout();
-    if (!mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const ServerConfigScreen()),
-      (route) => false,
-    );
-  }
-
-  Future<void> _selectDateRange() async {
+  Future<void> _selectDateRange(AppProvider provider) async {
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
-      initialDateRange: _selectedDateRange,
+      initialDateRange: provider.selectedDateRange,
     );
     if (picked != null) {
-      setState(() => _selectedDateRange = picked);
-      context.read<AppProvider>().fetchDashboardData(start: picked.start, end: picked.end);
+      provider.fetchDashboardData(start: picked.start, end: picked.end);
     }
   }
 
@@ -66,14 +50,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         title: Text('Supervisor Dashboard', style: Theme.of(context).textTheme.titleLarge),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
-        ],
       ),
+      drawer: const AppDrawer(currentRoute: 'dashboard'),
       body: RefreshIndicator(
         onRefresh: () => provider.fetchDashboardData(
-          start: _selectedDateRange?.start,
-          end: _selectedDateRange?.end
+          start: provider.selectedDateRange.start,
+          end: provider.selectedDateRange.end,
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -92,11 +74,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ],
                   ),
                   OutlinedButton.icon(
-                    onPressed: _selectDateRange,
+                    onPressed: () => _selectDateRange(provider),
                     icon: const Icon(Icons.date_range, size: 16),
-                    label: Text(_selectedDateRange == null 
-                      ? 'Select Dates' 
-                      : '${DateFormat('MMM d').format(_selectedDateRange!.start)} - ${DateFormat('MMM d').format(_selectedDateRange!.end)}'),
+                    label: Text(
+                      '${DateFormat('MMM d').format(provider.selectedDateRange.start)} - ${DateFormat('MMM d').format(provider.selectedDateRange.end)}'
+                    ),
                   ),
                 ],
               ),
@@ -142,9 +124,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   Text('POS Payment Breakdown', style: Theme.of(context).textTheme.titleLarge),
                   TextButton.icon(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ConfigDetailScreen())),
+                    onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const ConfigDetailScreen())),
                     icon: const Icon(Icons.list_alt, size: 18),
-                    label: const Text('Config-wise'),
+                    label: const Text('Rep-wise'),
                   ),
                 ],
               ),
